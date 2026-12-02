@@ -1,0 +1,33 @@
+name: Zuper ARM64 toolchain
+on:
+  push:
+    branches: [zuper-tv-1-55]
+    paths: ['.github/workflows/zuper-toolchain.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install analysis tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p tools/jadx tools/ghidra
+          gh release download -R skylot/jadx -p 'jadx-1.5.6.zip' -D tools --clobber v1.5.6
+          unzip -q tools/jadx-1.5.6.zip -d tools/jadx
+          gh release download -R iBotPeaches/Apktool -p 'apktool_3.0.3.jar' -D tools v3.0.3
+          gh release download -R NationalSecurityAgency/ghidra -p 'ghidra_*_PUBLIC_*.zip' -D tools
+          unzip -q tools/ghidra_*_PUBLIC_*.zip -d tools/ghidra
+          tools/jadx/bin/jadx --version
+          java -jar tools/apktool_3.0.3.jar --version
+          test -f tools/ghidra/*/support/analyzeHeadless
+      - name: Install Android NDK
+        run: |
+          sdkmanager 'ndk;27.2.12479018' 'build-tools;35.0.0'
+          "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" --version
